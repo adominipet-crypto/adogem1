@@ -213,7 +213,7 @@ def evaluate_series(item):
     cond_yosen = float(o.iloc[idx]) < curr_val
 
     passed = all([
-        cond_ma60_above,
+        # cond_ma60_above, # 一時的に適応し無い
         cond_shitaban,
         cond_ma20_cross_7d,
         cond_tame,
