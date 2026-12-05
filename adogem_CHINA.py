@@ -160,7 +160,7 @@ def analyze_stock(symbol):
     conditions = [
         (c.iloc[prev_idx] < ma5.iloc[prev_idx], "stage7"),
         (ma60.iloc[idx] > ma60.iloc[prev_idx], "stage8"),
-        (ma100.iloc[idx] > ma100.iloc[prev_idx], "stage9"),
+        # (ma100.iloc[idx] > ma100.iloc[prev_idx], "stage9"), #条件9一時的にスキップ
         (o.iloc[idx] < c.iloc[idx], "stage10")
     ]
     
