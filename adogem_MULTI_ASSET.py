@@ -185,6 +185,7 @@ def evaluate_series(item):
             "status": "ERROR",
             "passed": False,
             "ppp": "",
+            "active_checks": {},
         }
 
     idx, prev_idx = len(df) - 1, len(df) - 2
@@ -200,7 +201,8 @@ def evaluate_series(item):
     prev_val = float(c.iloc[prev_idx])
     pct = ((curr_val - prev_val) / prev_val) * 100 if prev_val else 0.0
     date_str = df.index[idx].strftime("%Y-%m-%d")
-    # cond_ma60_above = pd.notna(ma60.iloc[idx]) and curr_val > ma60.iloc[idx] # 一時的に適応し無い
+
+    cond_ma60_above = pd.notna(ma60.iloc[idx]) and curr_val > ma60.iloc[idx]
     cond_shitaban = pd.notna(ma5.iloc[idx]) and curr_val > ma5.iloc[idx]
     cond_ma20_cross_7d = any(
         pd.notna(ma20.iloc[i]) and pd.notna(ma20.iloc[i - 1])
@@ -212,15 +214,18 @@ def evaluate_series(item):
     cond_ma100_up = pd.notna(ma100.iloc[idx]) and pd.notna(ma100.iloc[prev_idx]) and ma100.iloc[idx] > ma100.iloc[prev_idx]
     cond_yosen = float(o.iloc[idx]) < curr_val
 
-    passed = all([
-        # cond_ma60_above, # 一時的に適応し無い
-        cond_shitaban,
-        cond_ma20_cross_7d,
-        cond_tame,
-        # cond_ma60_up, # 一時的に適応し無い
-        # cond_ma100_up, # 一時的に適応し無い
-        cond_yosen,
-    ])
+    # 有効化する条件だけ残し、一時スキップしたい条件は先頭に # をつける
+    active_checks = {
+        # "c1_ma60_above": cond_ma60_above, # 一時的に適応しない
+        "c2_shitaban": cond_shitaban,
+        "c3_ma20_cross_7d": cond_ma20_cross_7d,
+        "c4_tame": cond_tame,
+        # "c5_ma60_up": cond_ma60_up, # 一時的に適応しない
+        # "c6_ma100_up": cond_ma100_up, # 一時的に適応しない
+        "c7_yosen": cond_yosen,
+    }
+
+    passed = all(active_checks.values())
 
     is_full_ppp = (
         pd.notna(ma5.iloc[idx]) and pd.notna(ma20.iloc[idx]) and
@@ -254,6 +259,7 @@ def evaluate_series(item):
         "pct": pct,
         "price_str": price_str,
         "date": date_str,
+        "active_checks": active_checks,
     }
 
 
@@ -291,6 +297,22 @@ def main():
     ppp_items = [r for r in results if r.get("ppp")]
     latest_dates = [r["date"] for r in ok_items if r.get("date")]
     latest_date_str = max(latest_dates) if latest_dates else str(datetime.date.today())
+
+    def fmt_cond_count(key):
+        if not ok_items or key not in ok_items[0].get("active_checks", {}):
+            return "SKIP"
+        return str(sum(1 for r in ok_items if r.get("active_checks", {}).get(key) is True))
+
+    stage_summary_text = (
+        "【各ステージ生存数】\n"
+        f"1. 当日終値 > MA60 :{fmt_cond_count('c1_ma60_above')}\n"
+        f"2. 当日終値 > MA5:{fmt_cond_count('c2_shitaban')}\n"
+        f"3. 7日以内にMA20を上抜け:{fmt_cond_count('c3_ma20_cross_7d')}\n"
+        f"4. 前日終値 < 前日MA5:{fmt_cond_count('c4_tame')}\n"
+        f"5. MA60上向き:{fmt_cond_count('c5_ma60_up')}\n"
+        f"6. MA100上向き:{fmt_cond_count('c6_ma100_up')}\n"
+        f"7. 当日陽線:{fmt_cond_count('c7_yosen')}"
+    )
 
     index_count = sum(1 for r in results if r.get("category") == "INDEX")
     future_count = sum(1 for r in results if r.get("category") == "FUTURE")
@@ -332,6 +354,7 @@ def main():
         f"（取得不可/不足: {len(error_items)}銘柄 → {error_symbols_str}）\n"
         f"テクニカル条件 合格数: {len(passed_items)}銘柄\n"
         f"★ / ★(Short) 該当数: {len(ppp_items)}銘柄\n\n"
+        f"{stage_summary_text}\n\n"
         f"=== 合格銘柄一覧 ===\n{passed_str}\n\n"
         f"=== ★ / ★(Short) 銘柄一覧 ===\n{ppp_str}\n\n"
         f"=== スクリーニング条件・凡例 ===\n"
@@ -340,8 +363,8 @@ def main():
         f"   2. 当日終値 > MA5\n"
         f"   3. 7日以内にMA20を上抜け（前日以下→当日超え）\n"
         f"   4. 前日終値 < 前日MA5（押し・ため）\n"
-        f"   5. 当日MA60 > 前日MA60（MA60上向き）一時的に適応し無い\n"
-        f"   6. 当日MA100 > 前日MA100（MA100上向き）一時的に適応し無い\n"
+        f"   5. 当日MA60 > 前日MA60（MA60上向き）\n"
+        f"   6. 当日MA100 > 前日MA100（MA100上向き）\n"
         f"   7. 当日陽線（当日終値 > 当日始値）\n"
         f"  [PPP（パーフェクトオーダー）判定]\n"
         f"   ★       : MA5 > MA20 > MA60 > MA100 > MA300\n"
@@ -357,3 +380,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
