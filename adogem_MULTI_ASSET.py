@@ -200,7 +200,6 @@ def evaluate_series(item):
     prev_val = float(c.iloc[prev_idx])
     pct = ((curr_val - prev_val) / prev_val) * 100 if prev_val else 0.0
     date_str = df.index[idx].strftime("%Y-%m-%d")
-
     # cond_ma60_above = pd.notna(ma60.iloc[idx]) and curr_val > ma60.iloc[idx] # 一時的に適応し無い
     cond_shitaban = pd.notna(ma5.iloc[idx]) and curr_val > ma5.iloc[idx]
     cond_ma20_cross_7d = any(
@@ -337,7 +336,7 @@ def main():
         f"=== ★ / ★(Short) 銘柄一覧 ===\n{ppp_str}\n\n"
         f"=== スクリーニング条件・凡例 ===\n"
         f"  [合格条件（7項目・出来高条件は除外）]\n"
-        f"   1. 当日終値 > MA60　一時的に適応し無い\n"
+        f"   1. 当日終値 > MA60 一時的に適応し無い\n"
         f"   2. 当日終値 > MA5\n"
         f"   3. 7日以内にMA20を上抜け（前日以下→当日超え）\n"
         f"   4. 前日終値 < 前日MA5（押し・ため）\n"
