@@ -217,8 +217,8 @@ def evaluate_series(item):
         cond_shitaban,
         cond_ma20_cross_7d,
         cond_tame,
-        cond_ma60_up,
-        cond_ma100_up,
+        # cond_ma60_up, # 一時的に適応し無い
+        # cond_ma100_up, # 一時的に適応し無い
         cond_yosen,
     ])
 
